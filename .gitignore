@@ -3,6 +3,6 @@ build/
 __pycache__/
 *.pyc
 # Large downloaded data (only small slices go to tests/data/)
-data/
-out/
+/data/
+/out/
 tools/
