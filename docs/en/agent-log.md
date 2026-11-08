@@ -52,3 +52,5 @@
 - Wrote ADR-0005 (weights/iteration), `explain/corrections.md`, `explain/solver.md`.
 - Open items (flagged, not blocking): the 0.30 m RMS difference to RTKLIB is not explained (candidates: URA variance term, Sagnac form, time handling); orbit max 4.23 m (G14) near the 5 m threshold; radial offset −1.38 m = APC vs CoM still a hypothesis (ANTEX check possible); no RAIM; the author's F3 gate (reading `explain/corrections.md` and `solver.md`) is open.
 - Mistake: first CLI run produced no output because the MinGW runtime DLLs were not on `PATH` (silent exit code 5); fixed by adding `C:\msys64\ucrt64\bin`.
+
+- F4: scripts/report.py writes 5 figures and a numeric table into docs/figures/ (committed); README shows the results. The README sentence on the common slow wander of both solutions is an interpretation from the plots (error curves overlap), not separately tested; F5 ablation will quantify which model contributes what.

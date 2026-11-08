@@ -52,3 +52,5 @@
 - Napisane: ADR-0005 (wagi/iteracja), `explain/corrections.md`, `explain/solver.md`.
 - Otwarte (zaznaczone, nie blokują): różnica RMS 0,30 m względem RTKLIB niewyjaśniona (kandydaci: składnik wariancji URA, postać Sagnaca, obsługa czasu); maksimum orbity 4,23 m (G14) blisko progu 5 m; przesunięcie radialne −1,38 m = APC vs środek masy nadal hipoteza (możliwa kontrola ANTEX); brak RAIM; bramka F3 autora (przeczytanie `explain/corrections.md` i `solver.md`) otwarta.
 - Błąd: pierwsze uruchomienie CLI nie dało wyjścia, bo biblioteki uruchomieniowe MinGW nie były w `PATH` (ciche wyjście z kodem 5); naprawione dodaniem `C:\msys64\ucrt64\bin`.
+
+- F4: scripts/report.py zapisuje 5 wykresów i tabelę liczbową do docs/figures/ (zatwierdzone); README pokazuje wyniki. Zdanie w README o wspólnym powolnym dryfie obu rozwiązań to interpretacja z wykresów (krzywe błędu się pokrywają), nie osobno testowana; ablacja F5 określi ilościowo wkład poszczególnych modeli.
