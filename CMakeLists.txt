@@ -1,0 +1,40 @@
+cmake_minimum_required(VERSION 3.24)
+project(gnss_spp VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+include(FetchContent)
+FetchContent_Declare(
+  Eigen3
+  GIT_REPOSITORY https://gitlab.com/libeigen/eigen.git
+  GIT_TAG 3.4.0
+  GIT_SHALLOW TRUE)
+set(EIGEN_BUILD_DOC OFF CACHE BOOL "" FORCE)
+set(BUILD_TESTING_SAVED ${BUILD_TESTING})
+set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(Eigen3)
+set(BUILD_TESTING ${BUILD_TESTING_SAVED} CACHE BOOL "" FORCE)
+
+FetchContent_Declare(
+  Catch2
+  GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+  GIT_TAG v3.7.1
+  GIT_SHALLOW TRUE)
+FetchContent_MakeAvailable(Catch2)
+
+add_library(gnss_core src/common/version.cpp)
+target_include_directories(gnss_core PUBLIC src)
+target_link_libraries(gnss_core PUBLIC Eigen3::Eigen)
+target_compile_options(gnss_core PRIVATE
+  $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic -Wconversion>
+  $<$<CXX_COMPILER_ID:MSVC>:/W4>)
+
+enable_testing()
+include(CTest)
+add_executable(unit_tests tests/unit/test_version.cpp)
+target_link_libraries(unit_tests PRIVATE gnss_core Catch2::Catch2WithMain)
+include(Catch)
+catch_discover_tests(unit_tests)

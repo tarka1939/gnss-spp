@@ -1,0 +1,3 @@
+hatanaka
+numpy
+matplotlib
