@@ -25,7 +25,12 @@ FetchContent_Declare(
   GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(Catch2)
 
-add_library(gnss_core src/common/version.cpp)
+add_library(gnss_core
+  src/common/version.cpp
+  src/common/time.cpp
+  src/orbit/orbit.cpp
+  src/clock/clock.cpp
+  src/rinex/rinex.cpp)
 target_include_directories(gnss_core PUBLIC src)
 target_link_libraries(gnss_core PUBLIC Eigen3::Eigen)
 target_compile_options(gnss_core PRIVATE
@@ -34,7 +39,15 @@ target_compile_options(gnss_core PRIVATE
 
 enable_testing()
 include(CTest)
-add_executable(unit_tests tests/unit/test_version.cpp)
+add_executable(unit_tests
+  tests/unit/test_version.cpp
+  tests/unit/test_orbit.cpp
+  tests/unit/test_rinex.cpp
+  tests/oracle/test_f2_oracle.cpp)
+target_include_directories(unit_tests PRIVATE tests/oracle)
 target_link_libraries(unit_tests PRIVATE gnss_core Catch2::Catch2WithMain)
+target_compile_definitions(unit_tests PRIVATE
+  GNSS_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/tests/data"
+  GNSS_FULL_DATA_DIR="${CMAKE_SOURCE_DIR}/data/BOR100POL_2026288")
 include(Catch)
 catch_discover_tests(unit_tests)

@@ -5,3 +5,4 @@ __pycache__/
 # Large downloaded data (only small slices go to tests/data/)
 data/
 out/
+tools/

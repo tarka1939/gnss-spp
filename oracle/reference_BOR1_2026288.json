@@ -1,0 +1,24 @@
+{
+  "site": "BOR1",
+  "frame": "IGS20",
+  "date": "2026-10-15",
+  "sinex_solution": 3,
+  "sinex_epoch": "15:001:00000",
+  "years_extrapolated": 11.788,
+  "xyz0_m": [
+    3738358.29113314,
+    1148173.86561971,
+    5021815.85752703
+  ],
+  "velocity_m_per_year": [
+    -0.0172291223455519,
+    0.0157677712140222,
+    0.00859808435560716
+  ],
+  "xyz_m": [
+    3738358.0880419104,
+    1148174.051485013,
+    5021815.958878421
+  ],
+  "note": "marker position, linear propagation of the IGS20 solution; not antenna phase centre"
+}

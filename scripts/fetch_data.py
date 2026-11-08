@@ -15,7 +15,9 @@ import gzip
 import hashlib
 import shutil
 import sys
+import urllib.error
 import urllib.request
+from datetime import date
 from pathlib import Path
 
 BKG = "https://igs.bkg.bund.de/root_ftp/IGS/obs"
@@ -77,8 +79,35 @@ def main() -> int:
             shutil.copyfileobj(src, dst)
         nav_gz.unlink()
 
+    # Combined IGS broadcast ephemerides (all stations merged, all satellites). The station's own GN file
+    # only holds ephemerides the receiver decoded, i.e. gaps while a satellite is below the horizon.
+    brdc = outdir / f"BRDC00IGS_R_{tag}0000_01D_MN.rnx"
+    if not brdc.exists():
+        gz = outdir / (brdc.name + ".gz")
+        download(f"https://igs.bkg.bund.de/root_ftp/IGS/BRDC/{args.year}/{args.doy:03d}/{gz.name}", gz)
+        with gzip.open(gz, "rb") as src, open(brdc, "wb") as dst:
+            shutil.copyfileobj(src, dst)
+        gz.unlink()
+
+    # Rapid IGS orbit (SP3), oracle for the orbit module. Final product (FIN) is used when available.
+    sp3 = outdir / f"IGS_{tag}_ORB.sp3"
+    if not sp3.exists():
+        week = (date.fromordinal(date(args.year, 1, 1).toordinal() + args.doy - 1) - date(1980, 1, 6)).days // 7
+        for kind in ("FIN", "RAP"):
+            name = f"IGS0OPS{kind}_{tag}0000_01D_15M_ORB.SP3.gz"
+            gz = outdir / name
+            try:
+                download(f"https://igs.bkg.bund.de/root_ftp/IGS/products/{week}/{name}", gz)
+            except urllib.error.HTTPError:
+                continue
+            with gzip.open(gz, "rb") as src, open(sp3, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+            gz.unlink()
+            print(f"  SP3 product: {kind}")
+            break
+
     with open(outdir / "SHA256SUMS", "w") as f:
-        for p in (obs_rnx, nav_rnx):
+        for p in [obs_rnx, nav_rnx, brdc] + ([sp3] if sp3.exists() else []):
             digest = sha256(p)
             f.write(f"{digest}  {p.name}\n")
             print(f"  {digest}  {p.name}  ({p.stat().st_size / 1e6:.1f} MB)")
