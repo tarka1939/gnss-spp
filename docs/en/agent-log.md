@@ -34,6 +34,12 @@
   and deleted the big file. RTKLIB baseline vs reference: horizontal RMS 0.95 m, vertical RMS 2.00 m. F3 thresholds are fixed in
   `docs/en/specs/F3.md` before any solver code exists.
 - Not started on purpose: F3 solver (gated).
+
+## 2026-11-08 – F2 gate
+- Author confirmed in chat ("przeczytałem") that they read `explain/orbit.md` and `explain/clock.md`. Recorded here by the agent on the
+  author's instruction; **F2 gate passed.** The author also asked not to be quizzed on trivial topics and to continue autonomously
+  until the project is finished unless blocked; open questions are only flagged, not asked.
+- Author asked to create the GitHub repo (private). Done in the same session, see below.
 - Open: author walkthrough of the orbit spike before extending the module.
 - Open: author go-ahead to create the private GitHub repo and push (CI proof for F0).
 - Author gates (F2, F3) not reached yet.

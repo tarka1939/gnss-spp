@@ -34,6 +34,12 @@
   i usunąłem duży plik. Poziom RTKLIB względem pozycji referencyjnej: RMS poziomy 0,95 m, pionowy 2,00 m. Progi F3 są ustalone w
   `docs/pl/specs/F3.md`, zanim powstał jakikolwiek kod solvera.
 - Celowo nie rozpoczęte: solver F3 (za bramką).
+
+## 2026-11-08 – bramka F2
+- Autor potwierdził w czacie („przeczytałem”), że przeczytał `explain/orbit.md` i `explain/clock.md`. Wpis zrobił agent na polecenie
+  autora; **bramka F2 zaliczona.** Autor poprosił też, by nie pytać o trywialne tematy i pracować autonomicznie do końca projektu,
+  chyba że pojawi się bloker; otwarte kwestie tylko zaznaczam, nie dopytuję.
+- Autor poprosił o utworzenie repozytorium na GitHubie (prywatnego). Zrobione w tej samej sesji, patrz niżej.
 - Otwarte: przejście spike'a orbity razem z autorem przed rozbudową modułu.
 - Otwarte: zgoda autora na utworzenie prywatnego repo na GitHubie i push (dowód CI dla F0).
 - Bramki autora (F2, F3) jeszcze nie osiągnięte.
