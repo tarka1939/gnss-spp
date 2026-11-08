@@ -18,7 +18,8 @@ inline constexpr double kMuGalileo = 3.986004418e14;  // [m^3/s^2]
 /// Satellite system of an ephemeris or observation.
 enum class System { Gps, Galileo };
 
-/// Broadcast ephemeris of one satellite: GPS LNAV or Galileo I/NAV / F/NAV. Both use the same Keplerian\n/// parameterisation (IS-GPS-200 Table 20-III, Galileo OS SIS ICD 5.1.1); field names follow the RINEX 3 nav record.
+/// Broadcast ephemeris of one satellite: GPS LNAV or Galileo I/NAV / F/NAV. Both use the same Keplerian
+/// parameterisation (IS-GPS-200 Table 20-III, Galileo OS SIS ICD 5.1.1); field names follow the RINEX 3 nav record.
 /// (The type keeps its historical name GpsEphemeris.)
 struct GpsEphemeris {
   System sys = System::Gps;

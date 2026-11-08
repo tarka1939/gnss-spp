@@ -29,6 +29,7 @@ add_library(gnss_core
   src/common/version.cpp
   src/common/time.cpp
   src/orbit/orbit.cpp
+  src/orbit/orbit_simd.cpp
   src/clock/clock.cpp
   src/rinex/rinex.cpp
   src/geo/geo.cpp
@@ -40,6 +41,15 @@ target_link_libraries(gnss_core PUBLIC Eigen3::Eigen)
 target_compile_options(gnss_core PRIVATE
   $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic -Wconversion>
   $<$<CXX_COMPILER_ID:MSVC>:/W4>)
+
+# Optional AVX2 for the batch orbit code only (no runtime dispatch, so the default build stays portable).
+option(GNSS_AVX2 "Compile the SIMD orbit batch with -mavx2 (x86-64 CPUs with AVX2 only)" OFF)
+if(GNSS_AVX2)
+  set_source_files_properties(src/orbit/orbit_simd.cpp PROPERTIES COMPILE_OPTIONS "-mavx2")
+endif()
+
+add_executable(bench_orbit bench/bench_orbit.cpp)
+target_link_libraries(bench_orbit PRIVATE gnss_core)
 
 add_executable(gnss_spp src/cli/main.cpp)
 target_link_libraries(gnss_spp PRIVATE gnss_core)
@@ -55,6 +65,7 @@ add_executable(unit_tests
   tests/unit/test_solver.cpp
   tests/unit/test_galileo.cpp
   tests/unit/test_export.cpp
+  tests/unit/test_orbit_simd.cpp
   tests/oracle/test_f2_oracle.cpp)
 target_include_directories(unit_tests PRIVATE tests/oracle)
 target_link_libraries(unit_tests PRIVATE gnss_core Catch2::Catch2WithMain)

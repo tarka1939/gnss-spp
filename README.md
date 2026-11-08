@@ -89,6 +89,17 @@ Reproduce: `python scripts/compare_systems.py out/e2_gps.csv out/e2_gal.csv out/
 
 `gnss_spp ... --galileo --json out/sats.json --json-stride 10` exports the satellites used per epoch; `python scripts/make_viewer.py out/sats.json docs/figures/viewer.html` builds a self-contained HTML (no network): drag to rotate, wheel to zoom, slider/Play for time. The committed `docs/figures/viewer.html` is the full BOR1 day (288 epochs, 0.47 MB). Orthographic projection, no occlusion (ADR-0007).
 
+## SIMD orbit batch (E5)
+
+`satellitePositionsEcef(ephemerides, times)` (`src/orbit/orbit_simd.hpp`) computes satellite positions four at a time with portable vector extensions and agrees with the scalar reference to <= 1e-6 m (tested on 12 003 GPS+Galileo pairs). Benchmark `build/bench_orbit GPS_NAV GAL_NAV` (n = 4096, x86-64, gcc 16.2, Release, best of 200):
+
+| Build | Scalar [ns/sat] | Batch [ns/sat] | Speed-up |
+|---|---|---|---|
+| default (SSE2) | 143 | 113 | 1.27x (expected 1.5x: missed) |
+| `-DGNSS_AVX2=ON` | 142 | 40 | 3.56x (expected 2.5x: met) |
+
+NEON is not tested (no ARM hardware). Details and the iteration history: docs/en/specs/E5.md, ADR-0008.
+
 ## Run the solver
 
 ```bash
