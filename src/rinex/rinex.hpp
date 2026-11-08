@@ -12,15 +12,16 @@
 
 namespace gnss {
 
-/// One GPS C1C (L1 C/A pseudorange) observation.
+/// One L1/E1 code pseudorange: GPS C1C (L1 C/A) or Galileo C1X (E1 B+C).
 struct SatObs {
   int prn = 0;
   double c1c = 0.0;  // [m]
+  System sys = System::Gps;
 };
 
 struct ObsEpoch {
   GpsTime time;
-  std::vector<SatObs> sats;  // GPS satellites with a valid C1C only
+  std::vector<SatObs> sats;  // satellites with a valid L1/E1 code observation
 };
 
 struct ObsFile {
@@ -46,11 +47,13 @@ struct NavFile {
 
 /// Parse a RINEX 3.x observation file; keeps GPS C1C only. Throws std::runtime_error with a line
 /// number on malformed input (unsupported version, missing C1C definition, bad epoch line).
-ObsFile readObs(std::istream& in);
-ObsFile readObsFile(const std::string& path);
+/// With galileo true, Galileo E1 (C1X, else C1C) observations are kept as well.
+ObsFile readObs(std::istream& in, bool galileo = false);
+ObsFile readObsFile(const std::string& path, bool galileo = false);
 
 /// Parse a RINEX 3.x navigation file; keeps GPS records only (other systems are skipped).
-NavFile readNav(std::istream& in);
-NavFile readNavFile(const std::string& path);
+/// With galileo true, Galileo records are kept as well (GpsEphemeris::sys == Galileo).
+NavFile readNav(std::istream& in, bool galileo = false);
+NavFile readNavFile(const std::string& path, bool galileo = false);
 
 }  // namespace gnss

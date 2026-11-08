@@ -10,11 +10,12 @@ double satelliteClockPolynomial(const GpsEphemeris& eph, double t) {
 }
 
 double relativisticCorrection(const GpsEphemeris& eph, double t) {
-  return kRelativisticF * eph.e * eph.sqrtA * std::sin(eccentricAnomaly(eph, t));
+  const double F = eph.sys == System::Galileo ? kRelativisticFGalileo : kRelativisticF;
+  return F * eph.e * eph.sqrtA * std::sin(eccentricAnomaly(eph, t));
 }
 
 double satelliteClockOffsetL1(const GpsEphemeris& eph, double t) {
-  return satelliteClockPolynomial(eph, t) + relativisticCorrection(eph, t) - eph.tgd;
+  return satelliteClockPolynomial(eph, t) + relativisticCorrection(eph, t) - (eph.sys == System::Galileo ? eph.tgd2 : eph.tgd);
 }
 
 }  // namespace gnss

@@ -18,6 +18,7 @@ constexpr double kDeg2Rad = kPi / 180.0;
 /// A candidate satellite for one epoch: its observation and the ephemeris chosen for it.
 struct Candidate {
   int prn = 0;
+  System sys = System::Gps;
   double pseudorange = 0.0;
   const GpsEphemeris* eph = nullptr;
   // Filled at each iteration.
@@ -70,13 +71,14 @@ EpochSolution solveEpoch(const ObsEpoch& epoch, const NavFile& nav, const Eigen:
   std::vector<Candidate> cands;
   int noEph = 0;
   for (const SatObs& s : epoch.sats) {
-    const GpsEphemeris* eph = selectEphemeris(nav.ephemerides, s.prn, epoch.time, opt.maxEphemerisAge);
+    const GpsEphemeris* eph = selectEphemeris(nav.ephemerides, s.sys, s.prn, epoch.time, opt.maxEphemerisAge);
     if (!eph) {
       ++noEph;
       continue;
     }
     Candidate c;
     c.prn = s.prn;
+    c.sys = s.sys;
     c.pseudorange = s.c1c;
     c.eph = eph;
     cands.push_back(c);
@@ -89,6 +91,8 @@ EpochSolution solveEpoch(const ObsEpoch& epoch, const NavFile& nav, const Eigen:
 
   Eigen::Vector3d pos = x0;
   double clk = 0.0;  // c * dt_r [m]
+  double isb = 0.0;  // Galileo-minus-GPS inter-system bias [m]
+  bool galUsed = false;
   std::vector<bool> use(cands.size(), true);
   const double mask = opt.elevationMaskDeg * kDeg2Rad;
 
@@ -96,7 +100,7 @@ EpochSolution solveEpoch(const ObsEpoch& epoch, const NavFile& nav, const Eigen:
     // ---- one Gauss-Newton pass on the current satellite set ----
     int passIter = 0;
     bool converged = false;
-    Eigen::Vector4d dx = Eigen::Vector4d::Zero();
+    Eigen::VectorXd dx;
     for (; passIter < opt.maxIterations; ++passIter) {
       const Geodetic llh = ecefToGeodetic(pos);
       const bool nearEarth = pos.norm() > 6.2e6 && llh.h > -1e5 && llh.h < 1e5;
@@ -113,7 +117,17 @@ EpochSolution solveEpoch(const ObsEpoch& epoch, const NavFile& nav, const Eigen:
         if (nearEarth && c.azel.el < mask) continue;
         idx.push_back(static_cast<int>(i));
       }
+      // Galileo joins only if the fifth unknown (ISB) is determined: at least 2 Galileo satellites and
+      // at least 5 satellites in total. Otherwise Galileo is left out of this iteration.
+      int nGal = 0;
+      for (int i : idx) nGal += cands[static_cast<std::size_t>(i)].sys == System::Galileo ? 1 : 0;
+      galUsed = nGal >= 2 && static_cast<int>(idx.size()) >= 5;
+      if (!galUsed && nGal > 0)
+        idx.erase(std::remove_if(idx.begin(), idx.end(),
+                                 [&](int i) { return cands[static_cast<std::size_t>(i)].sys == System::Galileo; }),
+                  idx.end());
       const int n = static_cast<int>(idx.size());
+      const int m = galUsed ? 5 : 4;
       if (n < 4) {
         out.reason = "fewer than 4 satellites above the " + std::to_string(opt.elevationMaskDeg) +
                      " deg elevation mask (" + std::to_string(n) + ")";
@@ -121,7 +135,7 @@ EpochSolution solveEpoch(const ObsEpoch& epoch, const NavFile& nav, const Eigen:
         return out;
       }
 
-      Eigen::MatrixXd G(n, 4);
+      Eigen::MatrixXd G = Eigen::MatrixXd::Zero(n, m);
       Eigen::VectorXd v(n), w(n);
       for (int r = 0; r < n; ++r) {
         Candidate& c = cands[static_cast<std::size_t>(idx[static_cast<std::size_t>(r)])];
@@ -135,17 +149,19 @@ EpochSolution solveEpoch(const ObsEpoch& epoch, const NavFile& nav, const Eigen:
         }
         c.sigma = sigmaOf(opt.weighting, c.azel.el, c.ion);
         // Corrected pseudorange minus modelled range: P + c dt_sv - I - T - rho - c dt_r.
-        v(r) = c.pseudorange + kSpeedOfLight * c.dtSv - c.ion - c.trop - c.rho - clk;
+        v(r) = c.pseudorange + kSpeedOfLight * c.dtSv - c.ion - c.trop - c.rho - clk -
+               (galUsed && c.sys == System::Galileo ? isb : 0.0);
         const Eigen::Vector3d e = d / c.rho;
         G(r, 0) = -e.x();
         G(r, 1) = -e.y();
         G(r, 2) = -e.z();
         G(r, 3) = 1.0;
+        if (galUsed && c.sys == System::Galileo) G(r, 4) = 1.0;
         w(r) = 1.0 / (c.sigma * c.sigma);
       }
       // Weighted normal equations (G^T W G) dx = G^T W v.
-      const Eigen::Matrix4d N = G.transpose() * w.asDiagonal() * G;
-      Eigen::FullPivLU<Eigen::Matrix4d> lu(N);
+      const Eigen::MatrixXd N = G.transpose() * w.asDiagonal() * G;
+      Eigen::FullPivLU<Eigen::MatrixXd> lu(N);
       if (!lu.isInvertible()) {
         out.reason = "singular geometry";
         out.iterations += passIter;
@@ -154,7 +170,9 @@ EpochSolution solveEpoch(const ObsEpoch& epoch, const NavFile& nav, const Eigen:
       dx = lu.solve(G.transpose() * w.asDiagonal() * v);
       pos += dx.head<3>();
       clk += dx(3);
-      if (dx.head<3>().norm() < opt.convergence && std::abs(dx(3)) < opt.convergence) {
+      if (galUsed) isb += dx(4);
+      if (dx.head<3>().norm() < opt.convergence && std::abs(dx(3)) < opt.convergence &&
+          (!galUsed || std::abs(dx(4)) < opt.convergence)) {
         converged = true;
         ++passIter;
         break;
@@ -202,6 +220,7 @@ EpochSolution solveEpoch(const ObsEpoch& epoch, const NavFile& nav, const Eigen:
   for (std::size_t i = 0; i < cands.size(); ++i) {
     if (!use[i]) continue;
     Candidate& c = cands[i];
+    if (!galUsed && c.sys == System::Galileo) continue;
     satelliteState(c, epoch.time, pos, opt.useSagnac);
     const Eigen::Vector3d d = c.satPos - pos;
     c.rho = d.norm();
@@ -213,8 +232,10 @@ EpochSolution solveEpoch(const ObsEpoch& epoch, const NavFile& nav, const Eigen:
     c.sigma = sigmaOf(opt.weighting, c.azel.el, c.ion);
     SatInfo si;
     si.prn = c.prn;
+    si.sys = c.sys;
     si.azel = c.azel;
-    si.residual = c.pseudorange + kSpeedOfLight * c.dtSv - c.ion - c.trop - c.rho - clk;
+    si.residual = c.pseudorange + kSpeedOfLight * c.dtSv - c.ion - c.trop - c.rho - clk -
+                  (c.sys == System::Galileo ? isb : 0.0);
     si.sigma = c.sigma;
     si.ionoDelay = c.ion;
     si.tropoDelay = c.trop;
@@ -228,6 +249,8 @@ EpochSolution solveEpoch(const ObsEpoch& epoch, const NavFile& nav, const Eigen:
   out.llh = llh;
   out.clockBias = clk;
   out.numSats = static_cast<int>(out.sats.size());
+  for (const SatInfo& si : out.sats) (si.sys == System::Galileo ? out.numGalileo : out.numGps)++;
+  out.isbGalileo = galUsed ? isb : 0.0;
   out.dop = computeDops(azels);
   out.residualRms = std::sqrt(sumSq / out.numSats);
   return out;

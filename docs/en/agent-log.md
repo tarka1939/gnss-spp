@@ -55,3 +55,7 @@
 
 - F4: scripts/report.py writes 5 figures and a numeric table into docs/figures/ (committed); README shows the results. The README sentence on the common slow wander of both solutions is an interpretation from the plots (error curves overlap), not separately tested; F5 ablation will quantify which model contributes what.
 - F5: spec with written expectations first, then scripts/ablation.py. Results: 3 of 6 expectations underestimated the effect (Sagnac 21.5 m instead of 'metres', no-iono +2.8 m instead of <1 m, no-mask much worse); reported in specs/F5.md. no-mask run fails in 4 epochs (same cause as ADR-0005), reported, no guard added on purpose.
+
+- E2: spec with thresholds, RTKLIB GPS+GAL oracle and golden eph2pos values first, then the implementation (shared ephemeris type with per-system constants, I/NAV + BGD(E1,E5b), ISB as a fifth unknown only with >= 2 Galileo and >= 5 satellites). All thresholds met (RTKLIB diff 95 % 0.56 m / max 0.96 m, RMS H/U 0.85/1.84 m); GPS-only unchanged. Flagged: no SP3 oracle for Galileo, BGD E5b (here) vs E5a (RTKLIB), DOP ignores the ISB, E14 unhealthy in the day's data. A test helper first asserted an ephemeris for every observed satellite and failed on E14; fixed by skipping satellites without a usable record, as the solver does.
+- Mistake: a README section lost its backticks when written through PowerShell (the backtick is its escape character); repaired in the E2 commit.
+- E1 (EGNOS) skipped: needs EMS/EDAS data behind a login; flagged as blocked on data.

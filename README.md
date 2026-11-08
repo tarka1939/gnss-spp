@@ -73,15 +73,26 @@ python -m venv .venv && .venv/Scripts/pip install -r requirements.txt   # Window
 
 Downloads go to `data/` (git-ignored) with SHA-256 sums.
 
+## Galileo (E2)
+
+GPS L1 C/A plus Galileo E1 (`C1X`, I/NAV, BGD(E1,E5b)), with the Galileo-minus-GPS inter-system bias (ISB) as a fifth unknown. Full day, same station and day; RTKLIB (`oracle/rtklib_gps_gal.conf`) is the oracle (docs/en/specs/E2.md has the thresholds, ADR-0006 the decisions):
+
+| Solution | Epochs | Mean sats | Mean PDOP | RMS H [m] | 95 % H [m] | RMS U [m] | Mean U [m] |
+|---|---|---|---|---|---|---|---|
+| GPS only | 2880 | 9.2 | 1.79 | 0.92 | 1.59 | 1.97 | -1.44 |
+| GPS + Galileo | 2880 | 17.6 | 1.22 | 0.85 | 1.36 | 1.84 | -1.53 |
+
+Difference to RTKLIB GPS+GAL (3D): RMS 0.31 m, 95 % 0.56 m, max 0.96 m. ISB over the day: mean -1.00 m, std 0.19 m. Start (0,0,0) vs header: 0.0014 mm. Galileo reduces PDOP by a third but the accuracy gain is modest (RMS H 0.92 -> 0.85 m): the error is dominated by the common ionosphere/troposphere models, not by geometry.
+Reproduce: `python scripts/compare_systems.py out/e2_gps.csv out/e2_gal.csv out/rtklib_gps_gal.pos oracle/reference_BOR1_2026288.json out/e2_gal_zero.csv`.
+
 ## Run the solver
 
-`ash
-build/gnss_spp --obs data/BOR100POL_2026288/BOR100POL_R_20262880000_01D_30S_MO.rnx \
-  --nav data/BOR100POL_2026288/BRDC00IGS_R_20262880000_01D_MN.rnx --out out/spp.csv
+```bash
+build/gnss_spp --obs data/BOR100POL_2026288/BOR100POL_R_20262880000_01D_30S_MO.rnx   --nav data/BOR100POL_2026288/BRDC00IGS_R_20262880000_01D_MN.rnx --out out/spp.csv
 python scripts/compare_solutions.py out/spp.csv out/rtklib_BOR100POL_2026288.pos oracle/reference_BOR1_2026288.json
-`
+```
 
-Options: --mask DEG, --no-iono, --no-tropo, --no-sagnac, --equal-weights, --start header|zero.
+Options: `--mask DEG`, `--no-iono`, `--no-tropo`, `--no-sagnac`, `--equal-weights`, `--start header|zero`, `--galileo` (also use Galileo E1; adds columns `ngps,ngal,isb_m` to the CSV regardless).
 
 ## Docs
 

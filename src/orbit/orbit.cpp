@@ -22,21 +22,28 @@ double solveKepler(double Mk, double e) {
   throw std::runtime_error("Kepler equation did not converge");
 }
 
+double gravitationalParameter(System sys) noexcept { return sys == System::Galileo ? kMuGalileo : kMuGps; }
+
+bool isHealthy(const GpsEphemeris& eph) noexcept {
+  return eph.sys == System::Galileo ? (eph.health & 7) == 0 : eph.health == 0;
+}
+
 double eccentricAnomaly(const GpsEphemeris& eph, double t) {
   const double A = eph.sqrtA * eph.sqrtA;               // semi-major axis
-  const double n0 = std::sqrt(kMuGps / (A * A * A));    // computed mean motion
+  const double n0 = std::sqrt(gravitationalParameter(eph.sys) / (A * A * A));    // computed mean motion
   const double tk = wrapWeek(t - eph.toe);              // time from ephemeris reference epoch
   const double n = n0 + eph.deltaN;                     // corrected mean motion
   const double Mk = eph.M0 + n * tk;                    // mean anomaly
   return solveKepler(Mk, eph.e);                        // eccentric anomaly
 }
 
-const GpsEphemeris* selectEphemeris(const std::vector<GpsEphemeris>& all, int prn, const GpsTime& t,
+const GpsEphemeris* selectEphemeris(const std::vector<GpsEphemeris>& all, System sys, int prn, const GpsTime& t,
                                     double maxAge) {
   const GpsEphemeris* best = nullptr;
   double bestAge = maxAge;
   for (const auto& e : all) {
-    if (e.prn != prn || e.health != 0) continue;
+    if (e.sys != sys || e.prn != prn || !isHealthy(e)) continue;
+    if (sys == System::Galileo && (e.dataSource & 1) == 0) continue;  // F/NAV-only records: clock refers to E1/E5a
     const double age = std::abs(t - GpsTime{e.week, e.toe});
     if (age <= bestAge) {  // "<=" keeps the later record on ties (file order is chronological)
       best = &e;
@@ -46,6 +53,10 @@ const GpsEphemeris* selectEphemeris(const std::vector<GpsEphemeris>& all, int pr
   return best;
 }
 
+const GpsEphemeris* selectEphemeris(const std::vector<GpsEphemeris>& all, int prn, const GpsTime& t,
+                                    double maxAge) {
+  return selectEphemeris(all, System::Gps, prn, t, maxAge);
+}
 Eigen::Vector3d satellitePositionEcef(const GpsEphemeris& eph, double t) {
   const double A = eph.sqrtA * eph.sqrtA;               // semi-major axis
   const double tk = wrapWeek(t - eph.toe);              // time from ephemeris reference epoch

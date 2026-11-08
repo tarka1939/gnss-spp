@@ -33,6 +33,7 @@ struct SolverOptions {
 /// Per-satellite quantities of a solved epoch.
 struct SatInfo {
   int prn = 0;
+  System sys = System::Gps;
   AzEl azel;               // at the solution
   double residual = 0.0;   // [m] pseudorange residual after the last iteration
   double sigma = 0.0;      // [m] a-priori standard deviation used for the weight
@@ -49,6 +50,8 @@ struct EpochSolution {
   Geodetic llh;
   double clockBias = 0.0;  // c * receiver clock offset [m]
   int numSats = 0;         // satellites used
+  int numGps = 0, numGalileo = 0;
+  double isbGalileo = 0.0; // [m] Galileo-minus-GPS inter-system bias (0 if Galileo was not used)
   int iterations = 0;      // total Gauss-Newton iterations over all satellite-set revisions
   int maxPassIterations = 0;  // the largest number of iterations of one Gauss-Newton pass
   Dops dop;

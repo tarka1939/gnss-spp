@@ -60,14 +60,14 @@ void checkVersion(const std::string& line, char expectedType, double& version, s
 
 }  // namespace
 
-ObsFile readObs(std::istream& in) {
+ObsFile readObs(std::istream& in, bool galileo) {
   ObsFile out;
   std::string line;
   size_t lineNo = 0;
 
   // ---- header ----
   bool sawVersion = false, endOfHeader = false;
-  std::vector<std::string> gpsTypes;
+  std::vector<std::string> gpsTypes, galTypes;
   char currentSys = ' ';
   while (std::getline(in, line)) {
     ++lineNo;
@@ -77,9 +77,10 @@ ObsFile readObs(std::istream& in) {
       sawVersion = true;
     } else if (lab == "SYS / # / OBS TYPES") {
       if (line[0] != ' ') currentSys = line[0];  // continuation lines start with a blank
-      if (currentSys == 'G') {
+      if (currentSys == 'G' || currentSys == 'E') {
         std::istringstream ss(field(line, 7, 53));
-        for (std::string t; ss >> t;) gpsTypes.push_back(t);
+        auto& types = currentSys == 'G' ? gpsTypes : galTypes;
+        for (std::string t; ss >> t;) types.push_back(t);
       }
     } else if (lab == "APPROX POSITION XYZ") {
       out.approxPosition = {parseReal(field(line, 0, 14), lineNo), parseReal(field(line, 14, 14), lineNo),
@@ -97,6 +98,13 @@ ObsFile readObs(std::istream& in) {
   if (it == gpsTypes.end()) fail(lineNo, "GPS observation type C1C not defined in header");
   // Each observation occupies 16 characters (F14.3 + LLI + SSI) after the 3-character satellite id.
   const size_t c1cPos = 3 + 16 * static_cast<size_t>(it - gpsTypes.begin());
+  // Galileo E1: C1X (B+C) preferred, else C1C; without either, Galileo yields no observations.
+  long galPos = -1;
+  if (galileo) {
+    auto g = std::find(galTypes.begin(), galTypes.end(), "C1X");
+    if (g == galTypes.end()) g = std::find(galTypes.begin(), galTypes.end(), "C1C");
+    if (g != galTypes.end()) galPos = 3 + 16 * static_cast<long>(g - galTypes.begin());
+  }
 
   // ---- epochs ----
   while (std::getline(in, line)) {
@@ -127,25 +135,27 @@ ObsFile readObs(std::istream& in) {
     ObsEpoch ep;
     ep.time = gpsTimeFromCalendar(y, mo, d, h, mi, sec);
     for (const auto& s : body) {
-      if (s.size() < 3 || s[0] != 'G') continue;
-      const std::string f = trim(field(s, c1cPos, 14));
+      if (s.size() < 3) continue;
+      const bool gps = s[0] == 'G';
+      if (!gps && !(galileo && s[0] == 'E' && galPos >= 0)) continue;
+      const std::string f = trim(field(s, gps ? c1cPos : static_cast<size_t>(galPos), 14));
       if (f.empty()) continue;  // observation missing
       const double v = parseReal(f, lineNo);
       if (v <= 0.0) continue;  // RINEX writes 0 for "no observation" in some receivers
-      ep.sats.push_back({std::atoi(s.substr(1, 2).c_str()), v});
+      ep.sats.push_back({std::atoi(s.substr(1, 2).c_str()), v, gps ? System::Gps : System::Galileo});
     }
     out.epochs.push_back(std::move(ep));
   }
   return out;
 }
 
-ObsFile readObsFile(const std::string& path) {
+ObsFile readObsFile(const std::string& path, bool galileo) {
   std::ifstream f(path);
   if (!f) throw std::runtime_error("cannot open " + path);
-  return readObs(f);
+  return readObs(f, galileo);
 }
 
-NavFile readNav(std::istream& in) {
+NavFile readNav(std::istream& in, bool galileo) {
   NavFile out;
   std::string line;
   size_t lineNo = 0;
@@ -175,10 +185,11 @@ NavFile readNav(std::istream& in) {
 
   // ---- records ----
   // A record starts with a satellite id in column 1; continuation lines start with a blank.
-  // Records of other systems are skipped simply because their lines do not start with 'G'.
+  // Records of other systems are skipped simply because their lines do not start with 'G' (or 'E' if requested).
   while (std::getline(in, line)) {
     ++lineNo;
-    if (line.empty() || line[0] != 'G') continue;
+    if (line.empty() || !(line[0] == 'G' || (galileo && line[0] == 'E'))) continue;
+    const bool isGal = line[0] == 'E';
     const size_t recordLine = lineNo;
 
     std::array<std::string, 8> l;
@@ -191,6 +202,7 @@ NavFile readNav(std::istream& in) {
     auto v = [&](size_t row, size_t j) { return parseReal(field(l[row], 4 + 19 * j, 19), recordLine + row); };
 
     GpsEphemeris e;
+    e.sys = isGal ? System::Galileo : System::Gps;
     e.prn = std::atoi(l[0].substr(1, 2).c_str());  // "G 8" and "G08" both occur
     int y, mo, d, h, mi, s;
     if (std::sscanf(field(l[0], 4, 19).c_str(), "%d %d %d %d %d %d", &y, &mo, &d, &h, &mi, &s) != 6) {
@@ -225,8 +237,13 @@ NavFile readNav(std::istream& in) {
     e.week = static_cast<int>(std::lround(v(5, 2)));
 
     e.health = static_cast<int>(std::lround(v(6, 1)));
-    e.tgd = v(6, 2);
-    e.iodc = static_cast<int>(std::lround(v(6, 3)));
+    e.tgd = v(6, 2);  // GPS TGD / Galileo BGD(E1,E5a)
+    if (isGal) {
+      e.tgd2 = v(6, 3);  // BGD(E1,E5b)
+      e.dataSource = static_cast<int>(std::lround(v(5, 1)));
+    } else {
+      e.iodc = static_cast<int>(std::lround(v(6, 3)));
+    }
 
     e.ttx = v(7, 0);
     out.ephemerides.push_back(e);
@@ -234,10 +251,10 @@ NavFile readNav(std::istream& in) {
   return out;
 }
 
-NavFile readNavFile(const std::string& path) {
+NavFile readNavFile(const std::string& path, bool galileo) {
   std::ifstream f(path);
   if (!f) throw std::runtime_error("cannot open " + path);
-  return readNav(f);
+  return readNav(f, galileo);
 }
 
 }  // namespace gnss

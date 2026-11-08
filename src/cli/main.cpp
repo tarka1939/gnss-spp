@@ -17,13 +17,14 @@ namespace {
 
 void usage() {
   std::cerr << "usage: gnss_spp --obs OBS --nav NAV --out CSV [--mask DEG] [--no-iono] [--no-tropo]\n"
-               "                [--no-sagnac] [--equal-weights] [--start header|zero]\n";
+               "                [--no-sagnac] [--equal-weights] [--start header|zero] [--galileo]\n";
 }
 
 }  // namespace
 
 int main(int argc, char** argv) {
   std::string obsPath, navPath, outPath, start = "header";
+  bool galileo = false;
   gnss::SolverOptions opt;
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
@@ -42,6 +43,7 @@ int main(int argc, char** argv) {
     else if (a == "--no-tropo") opt.useTroposphere = false;
     else if (a == "--no-sagnac") opt.useSagnac = false;
     else if (a == "--equal-weights") opt.weighting = gnss::Weighting::Equal;
+    else if (a == "--galileo") galileo = true;
     else if (a == "--start") start = next();
     else {
       usage();
@@ -54,8 +56,8 @@ int main(int argc, char** argv) {
   }
 
   try {
-    const gnss::ObsFile obs = gnss::readObsFile(obsPath);
-    const gnss::NavFile nav = gnss::readNavFile(navPath);
+    const gnss::ObsFile obs = gnss::readObsFile(obsPath, galileo);
+    const gnss::NavFile nav = gnss::readNavFile(navPath, galileo);
     const Eigen::Vector3d x0 = start == "zero" ? Eigen::Vector3d::Zero() : obs.approxPosition;
 
     std::ofstream csv(outPath);
@@ -66,7 +68,7 @@ int main(int argc, char** argv) {
     }
     csv.precision(6);
     csv << std::fixed;
-    csv << "week,tow,x,y,z,clk_m,lat_deg,lon_deg,h,nsat,gdop,pdop,hdop,vdop,res_rms,iters\n";
+    csv << "week,tow,x,y,z,clk_m,lat_deg,lon_deg,h,nsat,gdop,pdop,hdop,vdop,res_rms,iters,ngps,ngal,isb_m\n";
     skipped << "week,tow,reason\n";
 
     int solved = 0, failed = 0;
@@ -82,7 +84,8 @@ int main(int argc, char** argv) {
       csv << ep.time.week << ',' << ep.time.sow << ',' << s.position.x() << ',' << s.position.y() << ','
           << s.position.z() << ',' << s.clockBias << ',' << s.llh.lat * kRad2Deg << ',' << s.llh.lon * kRad2Deg
           << ',' << s.llh.h << ',' << s.numSats << ',' << s.dop.gdop << ',' << s.dop.pdop << ',' << s.dop.hdop
-          << ',' << s.dop.vdop << ',' << s.residualRms << ',' << s.maxPassIterations << '\n';
+          << ',' << s.dop.vdop << ',' << s.residualRms << ',' << s.maxPassIterations << ',' << s.numGps << ','
+          << s.numGalileo << ',' << s.isbGalileo << '\n';
     }
     std::cerr << "epochs: " << obs.epochs.size() << ", solved: " << solved << ", skipped: " << failed << "\n";
   } catch (const std::exception& e) {

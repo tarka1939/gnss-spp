@@ -52,6 +52,7 @@ add_executable(unit_tests
   tests/unit/test_rinex.cpp
   tests/unit/test_geo_corrections.cpp
   tests/unit/test_solver.cpp
+  tests/unit/test_galileo.cpp
   tests/oracle/test_f2_oracle.cpp)
 target_include_directories(unit_tests PRIVATE tests/oracle)
 target_link_libraries(unit_tests PRIVATE gnss_core Catch2::Catch2WithMain)
