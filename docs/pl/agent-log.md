@@ -43,3 +43,12 @@
 - Otwarte: przejście spike'a orbity razem z autorem przed rozbudową modułu.
 - Otwarte: zgoda autora na utworzenie prywatnego repo na GitHubie i push (dowód CI dla F0).
 - Bramki autora (F2, F3) jeszcze nie osiągnięte.
+
+## 2026-11-08 (autonomicznie) – naprawa CI i F3
+- CI pierwszego pusha nie przeszło: `.gitignore` miał `data/`, co ignorowało też `tests/data/` (fixtury nigdy nie trafiły do repo). Zakotwiczyłem reguły (`/data/`, `/out/`, `/tools/`), dodałem `.gitattributes` (LF). W chwili zapisu trwał ponowny przebieg.
+- F3, najpierw testy, z wartościami wzorcowymi z samego RTKLIB (mały harness w C zlinkowany z `rtkcmn.c`, niezatwierdzany): Klobuchar, Saastamoinen, ecef2pos, satazel, dops. Potem `src/geo`, `src/corrections`, `src/solver`, `addSeconds`, CLI `gnss_spp`, `scripts/compare_solutions.py`.
+- Pierwszy przebieg całej doby: 2876/2880 epok; 4 bez zbieżności (oscylacja ±5 km). Przyczyna: satelita blisko horyzontu dostawał ogromne opóźnienie Saastamoinena, zanim zastosowano maskę. Naprawa: maskowanie w każdej iteracji, dodany test regresji. Progów nie ruszałem.
+- Wynik: wszystkie progi F3 spełnione (2880/2880, różnica do RTKLIB 95 % 0,56 m / max 1,12 m, RMS poziomy 0,92 m, pionowy 1,97 m, różnica punktów startowych 0,0014 mm). Patrz `specs/F3.md`.
+- Napisane: ADR-0005 (wagi/iteracja), `explain/corrections.md`, `explain/solver.md`.
+- Otwarte (zaznaczone, nie blokują): różnica RMS 0,30 m względem RTKLIB niewyjaśniona (kandydaci: składnik wariancji URA, postać Sagnaca, obsługa czasu); maksimum orbity 4,23 m (G14) blisko progu 5 m; przesunięcie radialne −1,38 m = APC vs środek masy nadal hipoteza (możliwa kontrola ANTEX); brak RAIM; bramka F3 autora (przeczytanie `explain/corrections.md` i `solver.md`) otwarta.
+- Błąd: pierwsze uruchomienie CLI nie dało wyjścia, bo biblioteki uruchomieniowe MinGW nie były w `PATH` (ciche wyjście z kodem 5); naprawione dodaniem `C:\msys64\ucrt64\bin`.

@@ -43,3 +43,12 @@
 - Open: author walkthrough of the orbit spike before extending the module.
 - Open: author go-ahead to create the private GitHub repo and push (CI proof for F0).
 - Author gates (F2, F3) not reached yet.
+
+## 2026-11-08 (autonomous) – CI fix and F3
+- CI of the first push failed: `.gitignore` had `data/`, which also ignored `tests/data/` (fixtures never committed). Anchored the ignore rules (`/data/`, `/out/`, `/tools/`), added `.gitattributes` (LF). Re-run in progress when this entry was written.
+- F3 tests first, with golden values from RTKLIB itself (small C harness linked against `rtkcmn.c`, not committed): Klobuchar, Saastamoinen, ecef2pos, satazel, dops. Then `src/geo`, `src/corrections`, `src/solver`, `addSeconds`, CLI `gnss_spp`, `scripts/compare_solutions.py`.
+- First full-day run: 2876/2880 epochs; 4 did not converge (±5 km oscillation). Cause: a satellite near the horizon got a huge Saastamoinen delay before the mask was applied. Fixed by masking inside each iteration; regression test added. Thresholds untouched.
+- Result: all F3 thresholds met (2880/2880, RTKLIB diff 95 % 0.56 m / max 1.12 m, H RMS 0.92 m, V RMS 1.97 m, start-point diff 0.0014 mm). See `specs/F3.md`.
+- Wrote ADR-0005 (weights/iteration), `explain/corrections.md`, `explain/solver.md`.
+- Open items (flagged, not blocking): the 0.30 m RMS difference to RTKLIB is not explained (candidates: URA variance term, Sagnac form, time handling); orbit max 4.23 m (G14) near the 5 m threshold; radial offset −1.38 m = APC vs CoM still a hypothesis (ANTEX check possible); no RAIM; the author's F3 gate (reading `explain/corrections.md` and `solver.md`) is open.
+- Mistake: first CLI run produced no output because the MinGW runtime DLLs were not on `PATH` (silent exit code 5); fixed by adding `C:\msys64\ucrt64\bin`.

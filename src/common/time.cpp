@@ -33,4 +33,12 @@ double operator-(const GpsTime& a, const GpsTime& b) noexcept {
   return static_cast<double>(a.week - b.week) * 604800.0 + (a.sow - b.sow);
 }
 
+GpsTime addSeconds(const GpsTime& t, double dt) noexcept {
+  GpsTime r{t.week, t.sow + dt};
+  const double weeks = std::floor(r.sow / 604800.0);
+  r.week += static_cast<int>(weeks);
+  r.sow -= weeks * 604800.0;
+  return r;
+}
+
 }  // namespace gnss

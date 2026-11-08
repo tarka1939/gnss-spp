@@ -16,4 +16,8 @@ GpsTime gpsTimeFromCalendar(int year, int month, int day, int hour, int minute, 
 /// Difference a - b in seconds (accounts for different weeks).
 double operator-(const GpsTime& a, const GpsTime& b) noexcept;
 
+/// 	 shifted by dt seconds, with sow renormalised into [0, 604800).
+GpsTime addSeconds(const GpsTime& t, double dt) noexcept;
+
 }  // namespace gnss
+

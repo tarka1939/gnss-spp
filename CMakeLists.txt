@@ -30,12 +30,19 @@ add_library(gnss_core
   src/common/time.cpp
   src/orbit/orbit.cpp
   src/clock/clock.cpp
-  src/rinex/rinex.cpp)
+  src/rinex/rinex.cpp
+  src/geo/geo.cpp
+  src/corrections/corrections.cpp
+  src/solver/solver.cpp)
 target_include_directories(gnss_core PUBLIC src)
 target_link_libraries(gnss_core PUBLIC Eigen3::Eigen)
 target_compile_options(gnss_core PRIVATE
   $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic -Wconversion>
   $<$<CXX_COMPILER_ID:MSVC>:/W4>)
+
+add_executable(gnss_spp src/cli/main.cpp)
+target_link_libraries(gnss_spp PRIVATE gnss_core)
+target_compile_options(gnss_spp PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic -Wconversion>)
 
 enable_testing()
 include(CTest)
@@ -43,6 +50,8 @@ add_executable(unit_tests
   tests/unit/test_version.cpp
   tests/unit/test_orbit.cpp
   tests/unit/test_rinex.cpp
+  tests/unit/test_geo_corrections.cpp
+  tests/unit/test_solver.cpp
   tests/oracle/test_f2_oracle.cpp)
 target_include_directories(unit_tests PRIVATE tests/oracle)
 target_link_libraries(unit_tests PRIVATE gnss_core Catch2::Catch2WithMain)
