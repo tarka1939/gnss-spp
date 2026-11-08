@@ -85,6 +85,10 @@ GPS L1 C/A plus Galileo E1 (`C1X`, I/NAV, BGD(E1,E5b)), with the Galileo-minus-G
 Difference to RTKLIB GPS+GAL (3D): RMS 0.31 m, 95 % 0.56 m, max 0.96 m. ISB over the day: mean -1.00 m, std 0.19 m. Start (0,0,0) vs header: 0.0014 mm. Galileo reduces PDOP by a third but the accuracy gain is modest (RMS H 0.92 -> 0.85 m): the error is dominated by the common ionosphere/troposphere models, not by geometry.
 Reproduce: `python scripts/compare_systems.py out/e2_gps.csv out/e2_gal.csv out/rtklib_gps_gal.pos oracle/reference_BOR1_2026288.json out/e2_gal_zero.csv`.
 
+## 3D viewer (E4)
+
+`gnss_spp ... --galileo --json out/sats.json --json-stride 10` exports the satellites used per epoch; `python scripts/make_viewer.py out/sats.json docs/figures/viewer.html` builds a self-contained HTML (no network): drag to rotate, wheel to zoom, slider/Play for time. The committed `docs/figures/viewer.html` is the full BOR1 day (288 epochs, 0.47 MB). Orthographic projection, no occlusion (ADR-0007).
+
 ## Run the solver
 
 ```bash
@@ -92,7 +96,7 @@ build/gnss_spp --obs data/BOR100POL_2026288/BOR100POL_R_20262880000_01D_30S_MO.r
 python scripts/compare_solutions.py out/spp.csv out/rtklib_BOR100POL_2026288.pos oracle/reference_BOR1_2026288.json
 ```
 
-Options: `--mask DEG`, `--no-iono`, `--no-tropo`, `--no-sagnac`, `--equal-weights`, `--start header|zero`, `--galileo` (also use Galileo E1; adds columns `ngps,ngal,isb_m` to the CSV regardless).
+Options: `--mask DEG`, `--no-iono`, `--no-tropo`, `--no-sagnac`, `--equal-weights`, `--start header|zero`, `--json PATH`, `--json-stride N`, `--galileo` (also use Galileo E1; adds columns `ngps,ngal,isb_m` to the CSV regardless).
 
 ## Docs
 

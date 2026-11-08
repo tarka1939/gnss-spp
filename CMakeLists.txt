@@ -33,7 +33,8 @@ add_library(gnss_core
   src/rinex/rinex.cpp
   src/geo/geo.cpp
   src/corrections/corrections.cpp
-  src/solver/solver.cpp)
+  src/solver/solver.cpp
+  src/export/export.cpp)
 target_include_directories(gnss_core PUBLIC src)
 target_link_libraries(gnss_core PUBLIC Eigen3::Eigen)
 target_compile_options(gnss_core PRIVATE
@@ -53,6 +54,7 @@ add_executable(unit_tests
   tests/unit/test_geo_corrections.cpp
   tests/unit/test_solver.cpp
   tests/unit/test_galileo.cpp
+  tests/unit/test_export.cpp
   tests/oracle/test_f2_oracle.cpp)
 target_include_directories(unit_tests PRIVATE tests/oracle)
 target_link_libraries(unit_tests PRIVATE gnss_core Catch2::Catch2WithMain)

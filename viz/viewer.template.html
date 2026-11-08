@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>gnss-spp: satellites used per epoch</title>
+<style>
+  body { margin: 0; font: 13px system-ui, sans-serif; background: #10141a; color: #d8dee9; }
+  #bar { padding: 8px 12px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; background: #171c24; }
+  #bar input[type=range] { width: 340px; }
+  canvas { display: block; width: 100vw; height: calc(100vh - 92px); cursor: grab; }
+  #info { padding: 4px 12px; font-family: ui-monospace, Consolas, monospace; white-space: pre; height: 56px; background: #171c24; }
+  .g { color: #6fb3ff; } .e { color: #ffb86c; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="play">Play</button>
+  <input id="slider" type="range" min="0" value="0">
+  <span id="clock"></span>
+  <span><span class="g">&#9679;</span> GPS &nbsp; <span class="e">&#9679;</span> Galileo &nbsp; drag: rotate, wheel: zoom</span>
+</div>
+<canvas id="c"></canvas>
+<div id="info"></div>
+<script>
+const DATA = /*__DATA__*/null;
+const RE = 6378137, KM = 1e-3;
+const cv = document.getElementById('c'), cx = cv.getContext('2d');
+const slider = document.getElementById('slider'), info = document.getElementById('info'), clock = document.getElementById('clock');
+let yaw = 0.6, pitch = 0.35, zoom = 1, idx = 0, playing = false, drag = null;
+const rcv = DATA.receiver;
+// Camera looks at the Earth's centre. Rotate ECEF by yaw about z, then tilt by pitch about x.
+function rot(p) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const x = p[0] * cy - p[1] * sy, y = p[0] * sy + p[1] * cy, z = p[2];
+  return [x, y * cp - z * sp, y * sp + z * cp];  // [right, depth, up]
+}
+function proj(p) {
+  const q = rot(p), s = Math.min(cv.width, cv.height) / 6.2e7 * zoom;
+  return [cv.width / 2 + q[0] * s, cv.height / 2 - q[2] * s, q[1]];
+}
+function resize() { cv.width = cv.clientWidth * devicePixelRatio; cv.height = cv.clientHeight * devicePixelRatio; draw(); }
+function ring(fn) {  // Earth outline/graticule
+  cx.beginPath();
+  for (let i = 0; i <= 96; i++) { const a = i / 96 * 2 * Math.PI, p = proj(fn(a)); i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); }
+  cx.stroke();
+}
+function draw() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  const e = DATA.epochs[idx], k = devicePixelRatio;
+  cx.lineWidth = k; cx.strokeStyle = '#2c3a4d';
+  ring(a => [RE * Math.cos(a), RE * Math.sin(a), 0]);
+  for (const lat of [-60, -30, 30, 60]) { const l = lat * Math.PI / 180; ring(a => [RE * Math.cos(l) * Math.cos(a), RE * Math.cos(l) * Math.sin(a), RE * Math.sin(l)]); }
+  for (let lon = 0; lon < 180; lon += 30) { const l = lon * Math.PI / 180; ring(a => [RE * Math.cos(a) * Math.cos(l), RE * Math.cos(a) * Math.sin(l), RE * Math.sin(a)]); }
+  const r = proj(e.pos);
+  cx.fillStyle = '#ffffff'; cx.beginPath(); cx.arc(r[0], r[1], 4 * k, 0, 7); cx.fill();
+  cx.font = (11 * k) + 'px system-ui'; cx.fillText('BOR1', r[0] + 7 * k, r[1] - 5 * k);
+  for (const s of e.sats) {
+    const p = proj(s.p), gal = s.id[0] === 'E';
+    cx.strokeStyle = gal ? 'rgba(255,184,108,.35)' : 'rgba(111,179,255,.35)';
+    cx.beginPath(); cx.moveTo(r[0], r[1]); cx.lineTo(p[0], p[1]); cx.stroke();
+    cx.fillStyle = gal ? '#ffb86c' : '#6fb3ff';
+    cx.beginPath(); cx.arc(p[0], p[1], 4 * k, 0, 7); cx.fill();
+    cx.fillText(s.id, p[0] + 6 * k, p[1] - 4 * k);
+  }
+  const h = e.t / 3600 % 24;
+  clock.textContent = 'GPS week ' + e.week + ', tow ' + e.t.toFixed(0) + ' s (' + String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor(h % 1 * 60)).padStart(2, '0') + ' of the GPS day)';
+  const ng = e.sats.filter(s => s.id[0] === 'G').length, ne = e.sats.length - ng;
+  info.textContent = 'satellites ' + e.sats.length + ' (GPS ' + ng + ', Galileo ' + ne + ')   GDOP ' + e.dop[0] + '  PDOP ' + e.dop[1] + '  HDOP ' + e.dop[2] + '  VDOP ' + e.dop[3] +
+    '\n' + e.sats.map(s => s.id + ' el ' + s.el.toFixed(0)).join('  ');
+}
+slider.max = DATA.epochs.length - 1;
+slider.oninput = () => { idx = +slider.value; draw(); };
+document.getElementById('play').onclick = function () { playing = !playing; this.textContent = playing ? 'Pause' : 'Play'; };
+setInterval(() => { if (playing) { idx = (idx + 1) % DATA.epochs.length; slider.value = idx; draw(); } }, 80);
+cv.onmousedown = ev => { drag = [ev.clientX, ev.clientY]; cv.style.cursor = 'grabbing'; };
+addEventListener('mouseup', () => { drag = null; cv.style.cursor = 'grab'; });
+addEventListener('mousemove', ev => { if (!drag) return; yaw += (ev.clientX - drag[0]) * 0.008; pitch = Math.max(-1.5, Math.min(1.5, pitch + (ev.clientY - drag[1]) * 0.008)); drag = [ev.clientX, ev.clientY]; draw(); });
+cv.onwheel = ev => { ev.preventDefault(); zoom = Math.max(0.4, Math.min(6, zoom * (ev.deltaY < 0 ? 1.1 : 0.9))); draw(); };
+addEventListener('resize', resize);
+resize();
+</script>
+</body>
+</html>

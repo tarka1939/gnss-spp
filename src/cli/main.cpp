@@ -11,13 +11,15 @@
 #include <string>
 
 #include "rinex/rinex.hpp"
+#include "export/export.hpp"
 #include "solver/solver.hpp"
 
 namespace {
 
 void usage() {
   std::cerr << "usage: gnss_spp --obs OBS --nav NAV --out CSV [--mask DEG] [--no-iono] [--no-tropo]\n"
-               "                [--no-sagnac] [--equal-weights] [--start header|zero] [--galileo]\n";
+               "                [--no-sagnac] [--equal-weights] [--start header|zero] [--galileo]\n"
+               "                [--json PATH] [--json-stride N]\n";
 }
 
 }  // namespace
@@ -25,6 +27,8 @@ void usage() {
 int main(int argc, char** argv) {
   std::string obsPath, navPath, outPath, start = "header";
   bool galileo = false;
+  std::string jsonPath;
+  int jsonStride = 1;
   gnss::SolverOptions opt;
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
@@ -44,6 +48,8 @@ int main(int argc, char** argv) {
     else if (a == "--no-sagnac") opt.useSagnac = false;
     else if (a == "--equal-weights") opt.weighting = gnss::Weighting::Equal;
     else if (a == "--galileo") galileo = true;
+    else if (a == "--json") jsonPath = next();
+    else if (a == "--json-stride") jsonStride = std::stoi(next());
     else if (a == "--start") start = next();
     else {
       usage();
@@ -72,6 +78,7 @@ int main(int argc, char** argv) {
     skipped << "week,tow,reason\n";
 
     int solved = 0, failed = 0;
+    std::vector<gnss::EpochSolution> kept;  // only filled when a JSON export is requested
     for (const gnss::ObsEpoch& ep : obs.epochs) {
       const gnss::EpochSolution s = gnss::solveEpoch(ep, nav, x0, opt);
       if (!s.ok) {
@@ -80,12 +87,21 @@ int main(int argc, char** argv) {
         continue;
       }
       ++solved;
+      if (!jsonPath.empty()) kept.push_back(s);
       constexpr double kRad2Deg = 180.0 / 3.14159265358979323846;
       csv << ep.time.week << ',' << ep.time.sow << ',' << s.position.x() << ',' << s.position.y() << ','
           << s.position.z() << ',' << s.clockBias << ',' << s.llh.lat * kRad2Deg << ',' << s.llh.lon * kRad2Deg
           << ',' << s.llh.h << ',' << s.numSats << ',' << s.dop.gdop << ',' << s.dop.pdop << ',' << s.dop.hdop
           << ',' << s.dop.vdop << ',' << s.residualRms << ',' << s.maxPassIterations << ',' << s.numGps << ','
           << s.numGalileo << ',' << s.isbGalileo << '\n';
+    }
+    if (!jsonPath.empty()) {
+      std::ofstream js(jsonPath);
+      if (!js) {
+        std::cerr << "cannot open " << jsonPath << "\n";
+        return 1;
+      }
+      js << gnss::exportSatellitesJson(obs.approxPosition, kept, jsonStride);
     }
     std::cerr << "epochs: " << obs.epochs.size() << ", solved: " << solved << ", skipped: " << failed << "\n";
   } catch (const std::exception& e) {

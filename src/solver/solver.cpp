@@ -233,6 +233,7 @@ EpochSolution solveEpoch(const ObsEpoch& epoch, const NavFile& nav, const Eigen:
     SatInfo si;
     si.prn = c.prn;
     si.sys = c.sys;
+    si.position = c.satPos;
     si.azel = c.azel;
     si.residual = c.pseudorange + kSpeedOfLight * c.dtSv - c.ion - c.trop - c.rho - clk -
                   (c.sys == System::Galileo ? isb : 0.0);

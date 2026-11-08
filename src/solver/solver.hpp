@@ -34,6 +34,7 @@ struct SolverOptions {
 struct SatInfo {
   int prn = 0;
   System sys = System::Gps;
+  Eigen::Vector3d position{0, 0, 0};  // [m] ECEF, rotated into the reception-epoch frame (Sagnac if enabled)
   AzEl azel;               // at the solution
   double residual = 0.0;   // [m] pseudorange residual after the last iteration
   double sigma = 0.0;      // [m] a-priori standard deviation used for the weight
