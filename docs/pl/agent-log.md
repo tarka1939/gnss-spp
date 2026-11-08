@@ -54,3 +54,4 @@
 - Błąd: pierwsze uruchomienie CLI nie dało wyjścia, bo biblioteki uruchomieniowe MinGW nie były w `PATH` (ciche wyjście z kodem 5); naprawione dodaniem `C:\msys64\ucrt64\bin`.
 
 - F4: scripts/report.py zapisuje 5 wykresów i tabelę liczbową do docs/figures/ (zatwierdzone); README pokazuje wyniki. Zdanie w README o wspólnym powolnym dryfie obu rozwiązań to interpretacja z wykresów (krzywe błędu się pokrywają), nie osobno testowana; ablacja F5 określi ilościowo wkład poszczególnych modeli.
+- F5: najpierw specyfikacja z zapisanymi oczekiwaniami, potem `scripts/ablation.py`. Wyniki: 3 z 6 oczekiwań niedoszacowało efektu (Sagnac 21,5 m zamiast „metrów”, no-iono +2,8 m zamiast <1 m, no-mask znacznie gorzej); opisane w `specs/F5.md`. Przebieg no-mask zawodzi w 4 epokach (ta sama przyczyna co w ADR-0005), zaraportowane, celowo bez zabezpieczenia.
