@@ -4,14 +4,14 @@ GPS single point positioning (SPP) from RINEX 3 pseudoranges, written in C++20 a
 reference coordinates and RTKLIB.
 
 Status: **F0 (skeleton), F1 (RINEX parser), F2 (orbit + clock) and F3 (solver) implemented and validated; F3 waits for the
-author's understanding gate. F4 (report) done; F5 (ablation) is next.**
+author's understanding gate. F4 (report) and F5 (ablation) done. Extensions E1–E5 are next.**
 
 Validation so far (BOR1, 2026-10-15, 2880 epochs, GPS L1 C/A, Klobuchar + Saastamoinen, 10° mask):
 - broadcast orbit vs IGS rapid SP3 (3072 satellite-epochs): 3D RMS 1.83 m (max 4.23 m); satellite clock polynomial vs SP3: RMS 0.22 m;
 - positions: all 2880 epochs solved; horizontal RMS 0.92 m and vertical RMS 1.97 m against the IGS reference (RTKLIB: 0.95 m / 2.00 m);
 - difference to RTKLIB per epoch: 95 % below 0.56 m, max 1.12 m; the start point (Earth's centre or header position) changes the result by 0.0014 mm.
 
-Full tables and thresholds: `docs/en/specs/F3.md`. The ablation (F5) will be added next.
+Full tables and thresholds: `docs/en/specs/F3.md`. Ablation: see below.
 
 ## Results (F4)
 
@@ -37,6 +37,24 @@ The slow, hour-scale wander of the error is common to both programs (broadcast o
 Reproduce: `python scripts/report.py out/spp.csv out/rtklib_BOR100POL_2026288.pos oracle/reference_BOR1_2026288.json docs/figures`.
 
 Dataset: station BOR1 (`BOR100POL`), 2026-10-15 (DOY 288), 30 s, GPS L1 C/A (`C1C`). See `docs/en/adr/0002-station-and-day.md`.
+
+## Ablation (F5)
+
+Each model switched off in turn (full day, error against the IGS reference; docs/en/specs/F5.md has the expectations written before the runs and how they fared):
+
+| Configuration | Epochs | Mean E/N/U [m] | RMS H [m] | RMS U [m] | 95 % H [m] | 95 % U [m] | RMS 3D [m] | Δ RMS 3D vs base [m] |
+|---|---|---|---|---|---|---|---|---|
+| base | 2880 | +0.26 / +0.15 / -1.44 | 0.92 | 1.97 | 1.59 | 3.71 | 2.17 | +0.00 |
+| no-iono | 2880 | +0.06 / +0.80 / +4.14 | 1.14 | 4.82 | 1.71 | 8.13 | 4.95 | +2.78 |
+| no-tropo | 2880 | +0.22 / +0.00 / +6.75 | 1.19 | 7.04 | 2.02 | 9.91 | 7.14 | +4.97 |
+| no-sagnac | 2880 | +21.52 / +0.17 / -1.32 | 21.54 | 2.02 | 22.18 | 3.94 | 21.64 | +19.46 |
+| no-mask | 2876 | +0.28 / -0.85 / -3.78 | 4.91 | 8.63 | 4.24 | 9.53 | 9.93 | +7.76 |
+| equal-w | 2880 | +0.33 / +0.09 / -1.60 | 1.04 | 2.11 | 1.72 | 4.09 | 2.36 | +0.18 |
+| none | 2880 | +22.31 / +2.68 / +23.25 | 22.96 | 24.78 | 28.34 | 38.87 | 33.78 | +31.61 |
+
+![Ablation](docs/figures/ablation.png)
+
+The Sagnac correction (21.5 m east-west shift when omitted), the troposphere (+6.8 m vertical) and the elevation mask matter most; the Klobuchar model is worth ~2.8 m RMS 3D. Without the mask, 4 epochs do not converge (satellite at the horizon, 1/sin(el) tropospheric mapping).
 
 ## Build and test
 

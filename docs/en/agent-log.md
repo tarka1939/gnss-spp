@@ -54,3 +54,4 @@
 - Mistake: first CLI run produced no output because the MinGW runtime DLLs were not on `PATH` (silent exit code 5); fixed by adding `C:\msys64\ucrt64\bin`.
 
 - F4: scripts/report.py writes 5 figures and a numeric table into docs/figures/ (committed); README shows the results. The README sentence on the common slow wander of both solutions is an interpretation from the plots (error curves overlap), not separately tested; F5 ablation will quantify which model contributes what.
+- F5: spec with written expectations first, then scripts/ablation.py. Results: 3 of 6 expectations underestimated the effect (Sagnac 21.5 m instead of 'metres', no-iono +2.8 m instead of <1 m, no-mask much worse); reported in specs/F5.md. no-mask run fails in 4 epochs (same cause as ADR-0005), reported, no guard added on purpose.
