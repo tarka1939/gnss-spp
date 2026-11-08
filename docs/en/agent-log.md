@@ -69,3 +69,6 @@
 - Author answer (2026-11-08): the instructor requires no specific method. ADR-0003 updated (en, pl); closes the "revisit if the instructor requires a method" item.
 - E1 (EGNOS) still blocked on data. Candidate sources found by search (unverified, pages may have changed): the EGNOS Message Server (EMS, FTP archive of messages, reportedly without registration, via egnos-pro.esa.int/ems) and EDAS (needs registration through the EGNOS user support website). Links were handed to the author.
 - Remaining open items, unchanged: unexplained 0.30 m RMS vs RTKLIB; G14 orbit max 4.23 m; radial offset -1.38 m (APC vs CoM hypothesis); no RAIM; no Galileo SP3 oracle; NEON untested; the author's F3 gate (explain/corrections.md, solver.md).
+
+## 2026-11-08 – F3 gate
+- Author confirmed in chat ("I read it") that they read `explain/corrections.md` and `explain/solver.md`. Recorded here by the agent on the author's instruction; **F3 gate passed.**

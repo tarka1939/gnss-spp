@@ -69,3 +69,6 @@
 - Odpowiedź autora (2026-11-08): prowadzący nie wymaga konkretnej metody. ADR-0003 zaktualizowany (en, pl); zamyka punkt „do rewizji, jeśli prowadzący wymaga metody”.
 - E1 (EGNOS) nadal zablokowane brakiem danych. Kandydackie źródła znalezione wyszukiwaniem (niezweryfikowane, strony mogły się zmienić): EGNOS Message Server (EMS, archiwum FTP komunikatów, podobno bez rejestracji, przez egnos-pro.esa.int/ems) i EDAS (wymaga rejestracji przez stronę wsparcia użytkowników EGNOS). Linki przekazano autorowi.
 - Pozostałe otwarte punkty bez zmian: niewyjaśnione 0,30 m RMS względem RTKLIB; orbita G14 max 4,23 m; offset radialny -1,38 m (hipoteza APC vs CoM); brak RAIM; brak wyroczni SP3 dla Galileo; NEON nietestowany; bramka F3 autora (explain/corrections.md, solver.md).
+
+## 2026-11-08 – bramka F3
+- Autor potwierdził na czacie („I read it”), że przeczytał `explain/corrections.md` i `explain/solver.md`. Zapisane przez agenta na polecenie autora; **bramka F3 zaliczona.**
