@@ -1,9 +1,9 @@
 # ADR-0003: Positioning method
 
-Status: accepted (2026-11-08); revisit if the course instructor requires a specific ("vector") method.
+Status: accepted (2026-11-08). The author confirmed (2026-11-08) that the instructor requires no specific method, so there is nothing left to revisit.
 
 ## Context
-The instructor did not constrain language or method. Options for computing a position from pseudoranges:
+The instructor does not constrain language or method (confirmed by the author on 2026-11-08). Options for computing a position from pseudoranges:
 
 | Option | Pros | Cons |
 |---|---|---|

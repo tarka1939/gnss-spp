@@ -100,6 +100,19 @@ Reproduce: `python scripts/compare_systems.py out/e2_gps.csv out/e2_gal.csv out/
 
 NEON is not tested (no ARM hardware). Details and the iteration history: docs/en/specs/E5.md, ADR-0008.
 
+## MPI batch (E3)
+
+`mpiexec -n 8 build/gnss_batch --jobs jobs.txt --schedule dynamic --summary summary.csv` processes many station-days (one job per line: `OBS NAV OUT [galileo] [mask=DEG]`); output files equal the serial `gnss_spp` output byte for byte, a failing job does not stop the others (exit code != 0). Requires MPI (optional in CMake); `python scripts/scaling.py --batch build/gnss_batch.exe` repeats the study. Measured on 16 station-days (8 stations x 2 days), 16 logical cores, warm cache:
+
+![scaling](docs/figures/scaling.png)
+
+| Ranks | 1 | 2 | 4 | 8 | 16 |
+|---|---|---|---|---|---|
+| Strong-scaling efficiency (dynamic) | 1.00 | 1.07 | 0.88 | 0.75 | 0.46 |
+| Weak-scaling efficiency (dynamic) | 1.00 | 0.98 | 0.95 | 0.70 | 0.43 |
+
+45-52 % of the job time is RINEX parsing plus CSV writing. Cold-cache runs were not done; the first dynamic version was slow until a helper thread was added on rank 0 (MS-MPI has no asynchronous progress): see docs/en/specs/E3.md and ADR-0009.
+
 ## Run the solver
 
 ```bash

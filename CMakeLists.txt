@@ -35,7 +35,8 @@ add_library(gnss_core
   src/geo/geo.cpp
   src/corrections/corrections.cpp
   src/solver/solver.cpp
-  src/export/export.cpp)
+  src/export/export.cpp
+  src/batch/runner.cpp)
 target_include_directories(gnss_core PUBLIC src)
 target_link_libraries(gnss_core PUBLIC Eigen3::Eigen)
 target_compile_options(gnss_core PRIVATE
@@ -66,11 +67,29 @@ add_executable(unit_tests
   tests/unit/test_galileo.cpp
   tests/unit/test_export.cpp
   tests/unit/test_orbit_simd.cpp
+  tests/unit/test_batch.cpp
   tests/oracle/test_f2_oracle.cpp)
 target_include_directories(unit_tests PRIVATE tests/oracle)
 target_link_libraries(unit_tests PRIVATE gnss_core Catch2::Catch2WithMain)
 target_compile_definitions(unit_tests PRIVATE
   GNSS_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/tests/data"
-  GNSS_FULL_DATA_DIR="${CMAKE_SOURCE_DIR}/data/BOR100POL_2026288")
+  GNSS_FULL_DATA_DIR="${CMAKE_SOURCE_DIR}/data/BOR100POL_2026288"
+  GNSS_TEST_TMP_DIR="${CMAKE_BINARY_DIR}/test_tmp")
+file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/test_tmp")
 include(Catch)
 catch_discover_tests(unit_tests)
+
+# ---- E3: MPI batch (optional) ----
+find_package(MPI COMPONENTS CXX)
+if(MPI_CXX_FOUND)
+  add_executable(gnss_batch src/batch/gnss_batch.cpp)
+  target_link_libraries(gnss_batch PRIVATE gnss_core MPI::MPI_CXX)
+  add_test(NAME mpi_batch_matches_serial
+    COMMAND ${CMAKE_COMMAND}
+      -DGNSS_SPP=$<TARGET_FILE:gnss_spp> -DGNSS_BATCH=$<TARGET_FILE:gnss_batch>
+      -DMPIEXEC=${MPIEXEC_EXECUTABLE} -DDATA_DIR=${CMAKE_SOURCE_DIR}/tests/data
+      -DWORK_DIR=${CMAKE_BINARY_DIR}/mpi_test -P ${CMAKE_SOURCE_DIR}/tests/mpi/check_batch.cmake)
+  set_tests_properties(mpi_batch_matches_serial PROPERTIES TIMEOUT 300)
+else()
+  message(STATUS "MPI not found: gnss_batch and its test are not built")
+endif()

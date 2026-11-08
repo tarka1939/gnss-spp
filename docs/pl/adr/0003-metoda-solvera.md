@@ -1,9 +1,9 @@
 # ADR-0003: Metoda wyznaczania pozycji
 
-Status: przyjęta (2026-11-08); do rewizji, jeśli prowadzący wymaga konkretnej („wektorowej”) metody.
+Status: przyjęta (2026-11-08). Autor potwierdził (2026-11-08), że prowadzący nie wymaga konkretnej metody, więc nie ma czego rewidować.
 
 ## Kontekst
-Prowadzący nie narzucił języka ani metody. Opcje obliczania pozycji z pseudoodległości:
+Prowadzący nie narzuca języka ani metody (potwierdzone przez autora 2026-11-08). Opcje obliczania pozycji z pseudoodległości:
 
 | Opcja | Zalety | Wady |
 |---|---|---|

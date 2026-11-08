@@ -49,6 +49,8 @@ def main() -> int:
     ap.add_argument("--year", type=int, default=DEFAULT_YEAR)
     ap.add_argument("--doy", type=int, default=DEFAULT_DOY)
     ap.add_argument("--out", type=Path, default=Path("data"))
+    ap.add_argument("--obs-only", action="store_true",
+                    help="only the observation file and the combined broadcast nav (E3 batch data: no per-station nav, no SP3)")
     args = ap.parse_args()
 
     try:
@@ -72,7 +74,7 @@ def main() -> int:
         print("  Hatanaka decompression ->", obs_rnx.name)
         obs_rnx.write_bytes(hatanaka.decompress(crx_gz.read_bytes()))
         crx_gz.unlink()
-    if not nav_rnx.exists():
+    if not nav_rnx.exists() and not args.obs_only:
         nav_gz = outdir / f"{base}_GN.rnx.gz"
         download(f"{url_dir}/{nav_gz.name}", nav_gz)
         with gzip.open(nav_gz, "rb") as src, open(nav_rnx, "wb") as dst:
@@ -91,7 +93,7 @@ def main() -> int:
 
     # Rapid IGS orbit (SP3), oracle for the orbit module. Final product (FIN) is used when available.
     sp3 = outdir / f"IGS_{tag}_ORB.sp3"
-    if not sp3.exists():
+    if not sp3.exists() and not args.obs_only:
         week = (date.fromordinal(date(args.year, 1, 1).toordinal() + args.doy - 1) - date(1980, 1, 6)).days // 7
         for kind in ("FIN", "RAP"):
             name = f"IGS0OPS{kind}_{tag}0000_01D_15M_ORB.SP3.gz"
@@ -107,7 +109,7 @@ def main() -> int:
             break
 
     with open(outdir / "SHA256SUMS", "w") as f:
-        for p in [obs_rnx, nav_rnx, brdc] + ([sp3] if sp3.exists() else []):
+        for p in [q for q in (obs_rnx, nav_rnx, brdc, sp3) if q.exists()]:
             digest = sha256(p)
             f.write(f"{digest}  {p.name}\n")
             print(f"  {digest}  {p.name}  ({p.stat().st_size / 1e6:.1f} MB)")
