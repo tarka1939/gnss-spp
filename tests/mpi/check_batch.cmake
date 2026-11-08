@@ -1,6 +1,6 @@
 # E3 MPI test (cmake -P): the batch output must equal the serial gnss_spp output byte for byte for every
 # rank count and schedule, and a failing job must not stop the others.
-# Variables: GNSS_SPP, GNSS_BATCH, MPIEXEC, DATA_DIR, WORK_DIR.
+# Variables: GNSS_SPP, GNSS_BATCH, MPIEXEC, MPIEXEC_EXTRA (optional), DATA_DIR, WORK_DIR.
 file(REMOVE_RECURSE "${WORK_DIR}")
 file(MAKE_DIRECTORY "${WORK_DIR}/serial")
 
@@ -38,7 +38,7 @@ foreach(ranks 1 2 3)
       list(GET f 2 mask)
       file(APPEND "${jf}" "${OBS} ${nav} ${dir}/${name}.csv mask=${mask}\n")
     endforeach()
-    execute_process(COMMAND "${MPIEXEC}" -n ${ranks} "${GNSS_BATCH}" --jobs "${jf}" --schedule ${sched}
+    execute_process(COMMAND "${MPIEXEC}" ${MPIEXEC_EXTRA} -n ${ranks} "${GNSS_BATCH}" --jobs "${jf}" --schedule ${sched}
                             --summary "${dir}/summary.csv"
                     RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
     if(NOT rc EQUAL 0)
@@ -69,7 +69,7 @@ file(WRITE "${dir}/jobs.txt"
      "${OBS} ${NAV1} ${dir}/ok1.csv\n"
      "${DATA_DIR}/missing_station.rnx ${NAV1} ${dir}/bad.csv\n"
      "${OBS} ${NAV1} ${dir}/ok2.csv mask=15\n")
-execute_process(COMMAND "${MPIEXEC}" -n 2 "${GNSS_BATCH}" --jobs "${dir}/jobs.txt"
+execute_process(COMMAND "${MPIEXEC}" ${MPIEXEC_EXTRA} -n 2 "${GNSS_BATCH}" --jobs "${dir}/jobs.txt"
                 RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
 if(rc EQUAL 0)
   message(FATAL_ERROR "a failed job must give a non-zero exit code")

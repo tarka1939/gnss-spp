@@ -82,12 +82,16 @@ catch_discover_tests(unit_tests)
 # ---- E3: MPI batch (optional) ----
 find_package(MPI COMPONENTS CXX)
 if(MPI_CXX_FOUND)
+  # The test uses 3 ranks; CI runners have fewer cores (OpenMPI refuses to start without this flag).
+  if(NOT WIN32)
+    set(GNSS_MPIEXEC_EXTRA --oversubscribe)
+  endif()
   add_executable(gnss_batch src/batch/gnss_batch.cpp)
   target_link_libraries(gnss_batch PRIVATE gnss_core MPI::MPI_CXX)
   add_test(NAME mpi_batch_matches_serial
     COMMAND ${CMAKE_COMMAND}
       -DGNSS_SPP=$<TARGET_FILE:gnss_spp> -DGNSS_BATCH=$<TARGET_FILE:gnss_batch>
-      -DMPIEXEC=${MPIEXEC_EXECUTABLE} -DDATA_DIR=${CMAKE_SOURCE_DIR}/tests/data
+      -DMPIEXEC=${MPIEXEC_EXECUTABLE} -DMPIEXEC_EXTRA=${GNSS_MPIEXEC_EXTRA} -DDATA_DIR=${CMAKE_SOURCE_DIR}/tests/data
       -DWORK_DIR=${CMAKE_BINARY_DIR}/mpi_test -P ${CMAKE_SOURCE_DIR}/tests/mpi/check_batch.cmake)
   set_tests_properties(mpi_batch_matches_serial PROPERTIES TIMEOUT 300)
 else()
