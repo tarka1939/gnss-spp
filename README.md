@@ -91,7 +91,7 @@ Reproduce: `python scripts/compare_systems.py out/e2_gps.csv out/e2_gal.csv out/
 
 ## 3D viewer (E4)
 
-`gnss_spp ... --galileo --json out/sats.json --json-stride 10` exports the satellites used per epoch; `python scripts/make_viewer.py out/sats.json docs/figures/viewer.html` builds a self-contained HTML (no network): drag to rotate, wheel to zoom, slider/Play for time. The committed `docs/figures/viewer.html` is the full BOR1 day (288 epochs, 0.47 MB). Orthographic projection, no occlusion (ADR-0007).
+`gnss_spp ... --galileo --json out/sats.json --json-stride 10` exports the satellites used per epoch; `python scripts/make_viewer.py out/sats.json docs/figures/viewer.html` builds a self-contained HTML (no network): drag to rotate, wheel to zoom, slider/Play for time. The committed `docs/figures/viewer.html` is the full BOR1 day (288 epochs, 0.47 MB). Orthographic projection; the Earth is drawn with Natural Earth 110m coastlines (public domain), satellites behind the disc are dimmed (ADR-0007).
 
 ## SIMD orbit batch (E5)
 

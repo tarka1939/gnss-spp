@@ -72,3 +72,5 @@
 
 ## 2026-11-08 – bramka F3
 - Autor potwierdził na czacie („I read it”), że przeczytał `explain/corrections.md` i `explain/solver.md`. Zapisane przez agenta na polecenie autora; **bramka F3 zaliczona.**
+
+- 2026-11-09: viewer pokazuje Ziemię z wielokątami lądów Natural Earth 110m (wypełnione, przycięte do brzegu tarczy) zamiast siatki sferycznej; satelity za tarczą są przyciemnione. Sprawdzone w panelu przeglądarki z trzech punktów widzenia (Europa/Afryka, Ameryki, Antarktyda/brzeg); Play i suwak nie były ponownie testowane po zmianie. Dane: domena publiczna, pobrane raz, zapisane jako `viz/land_110m.json`.

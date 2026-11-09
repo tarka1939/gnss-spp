@@ -72,3 +72,5 @@
 
 ## 2026-11-08 – F3 gate
 - Author confirmed in chat ("I read it") that they read `explain/corrections.md` and `explain/solver.md`. Recorded here by the agent on the author's instruction; **F3 gate passed.**
+
+- 2026-11-09: viewer shows the Earth with Natural Earth 110m land polygons (filled, limb-clipped) instead of a wire sphere; satellites behind the disc are dimmed. Checked in the browser pane from three viewpoints (Europe/Africa, the Americas, Antarctica/limb); Play and the slider were not re-tested after the change. Data: public domain, downloaded once, committed as `viz/land_110m.json`.

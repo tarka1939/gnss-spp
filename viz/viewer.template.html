@@ -23,10 +23,12 @@
 <div id="info"></div>
 <script>
 const DATA = /*__DATA__*/null;
+const LAND = /*__LAND__*/null;  // Natural Earth 110m land rings: [lon0, lat0, lon1, lat1, ...] in degrees
 const RE = 6378137, KM = 1e-3;
 const cv = document.getElementById('c'), cx = cv.getContext('2d');
 const slider = document.getElementById('slider'), info = document.getElementById('info'), clock = document.getElementById('clock');
-let yaw = 0.6, pitch = 0.35, zoom = 1, idx = 0, playing = false, drag = null;
+let yaw, pitch = 0.5, zoom = 1.6, idx = 0, playing = false, drag = null;
+{ const p0 = DATA.epochs[0].pos; yaw = -(Math.atan2(p0[1], p0[0]) + Math.PI / 2); }  // start with the receiver facing the camera
 const rcv = DATA.receiver;
 // Camera looks at the Earth's centre. Rotate ECEF by yaw about z, then tilt by pitch about x.
 function rot(p) {
@@ -39,28 +41,52 @@ function proj(p) {
   return [cv.width / 2 + q[0] * s, cv.height / 2 - q[2] * s, q[1]];
 }
 function resize() { cv.width = cv.clientWidth * devicePixelRatio; cv.height = cv.clientHeight * devicePixelRatio; draw(); }
-function ring(fn) {  // Earth outline/graticule
-  cx.beginPath();
-  for (let i = 0; i <= 96; i++) { const a = i / 96 * 2 * Math.PI, p = proj(fn(a)); i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); }
-  cx.stroke();
+// Land rings as ECEF points on the sphere of radius RE (computed once).
+const RAD = Math.PI / 180;
+const LAND3 = LAND.map(r => { const o = []; for (let i = 0; i < r.length; i += 2) { const lo = r[i] * RAD, la = r[i + 1] * RAD; o.push([RE * Math.cos(la) * Math.cos(lo), RE * Math.cos(la) * Math.sin(lo), RE * Math.sin(la)]); } return o; });
+// The camera sits on the -depth side, so a point is on the visible hemisphere when its depth is < 0.
+// Hidden vertices are pushed onto the limb and joined by limb arcs, so partly visible continents stay closed.
+function drawEarth(k) {
+  const R = RE * Math.min(cv.width, cv.height) / 6.2e7 * zoom, c0 = cv.width / 2, c1 = cv.height / 2;
+  cx.fillStyle = '#16202e'; cx.beginPath(); cx.arc(c0, c1, R, 0, 7); cx.fill();
+  cx.fillStyle = '#3f5a49'; cx.strokeStyle = '#6f9279'; cx.lineWidth = k;
+  for (const ring of LAND3) {
+    const pts = ring.map(proj);
+    if (!pts.some(p => p[2] < 0)) continue;
+    cx.beginPath();
+    let prevHidden = false, prevAng = 0;
+    pts.forEach((p, i) => {
+      const hidden = p[2] >= 0;
+      let x = p[0], y = p[1], ang = 0;
+      if (hidden) { const dx = x - c0, dy = y - c1, d = Math.hypot(dx, dy) || 1; ang = Math.atan2(dy, dx); x = c0 + dx / d * R; y = c1 + dy / d * R; }
+      if (i === 0) cx.moveTo(x, y);
+      else if (hidden && prevHidden) { let da = ang - prevAng; da = Math.atan2(Math.sin(da), Math.cos(da)); cx.arc(c0, c1, R, prevAng, prevAng + da, da < 0); }
+      else cx.lineTo(x, y);
+      prevHidden = hidden; prevAng = ang;
+    });
+    cx.closePath(); cx.fill(); cx.stroke();
+  }
+  cx.strokeStyle = '#2c3a4d'; cx.beginPath(); cx.arc(c0, c1, R, 0, 7); cx.stroke();
 }
 function draw() {
   cx.clearRect(0, 0, cv.width, cv.height);
   const e = DATA.epochs[idx], k = devicePixelRatio;
-  cx.lineWidth = k; cx.strokeStyle = '#2c3a4d';
-  ring(a => [RE * Math.cos(a), RE * Math.sin(a), 0]);
-  for (const lat of [-60, -30, 30, 60]) { const l = lat * Math.PI / 180; ring(a => [RE * Math.cos(l) * Math.cos(a), RE * Math.cos(l) * Math.sin(a), RE * Math.sin(l)]); }
-  for (let lon = 0; lon < 180; lon += 30) { const l = lon * Math.PI / 180; ring(a => [RE * Math.cos(a) * Math.cos(l), RE * Math.cos(a) * Math.sin(l), RE * Math.sin(a)]); }
+  cx.lineWidth = k;
+  drawEarth(k);
   const r = proj(e.pos);
   cx.fillStyle = '#ffffff'; cx.beginPath(); cx.arc(r[0], r[1], 4 * k, 0, 7); cx.fill();
   cx.font = (11 * k) + 'px system-ui'; cx.fillText('BOR1', r[0] + 7 * k, r[1] - 5 * k);
   for (const s of e.sats) {
     const p = proj(s.p), gal = s.id[0] === 'E';
+    // behind the Earth's disc: dimmed, and its line of sight is not drawn
+    const behind = p[2] >= 0 && Math.hypot(p[0] - cv.width / 2, p[1] - cv.height / 2) < RE * Math.min(cv.width, cv.height) / 6.2e7 * zoom;
+    cx.globalAlpha = behind ? 0.25 : 1;
     cx.strokeStyle = gal ? 'rgba(255,184,108,.35)' : 'rgba(111,179,255,.35)';
-    cx.beginPath(); cx.moveTo(r[0], r[1]); cx.lineTo(p[0], p[1]); cx.stroke();
+    if (!behind) { cx.beginPath(); cx.moveTo(r[0], r[1]); cx.lineTo(p[0], p[1]); cx.stroke(); }
     cx.fillStyle = gal ? '#ffb86c' : '#6fb3ff';
     cx.beginPath(); cx.arc(p[0], p[1], 4 * k, 0, 7); cx.fill();
     cx.fillText(s.id, p[0] + 6 * k, p[1] - 4 * k);
+    cx.globalAlpha = 1;
   }
   const h = e.t / 3600 % 24;
   clock.textContent = 'GPS week ' + e.week + ', tow ' + e.t.toFixed(0) + ' s (' + String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor(h % 1 * 60)).padStart(2, '0') + ' of the GPS day)';
