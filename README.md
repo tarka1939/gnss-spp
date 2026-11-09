@@ -56,6 +56,10 @@ Each model switched off in turn (full day, error against the IGS reference; docs
 
 The Sagnac correction (21.5 m east-west shift when omitted), the troposphere (+6.8 m vertical) and the elevation mask matter most; the Klobuchar model is worth ~2.8 m RMS 3D. Without the mask, 4 epochs do not converge (satellite at the horizon, 1/sin(el) tropospheric mapping).
 
+## Quick start (Windows)
+
+Double-click `run.bat` in the repository root: it prepares the Python environment, downloads the BOR1 DOY 288 data if missing, builds, runs all tests, solves the full day with GPS+Galileo (`out/spp.csv`) and opens the 3D viewer (`out/viewer.html`). Expects MSYS2 UCRT64, CMake and Ninja at their default install paths.
+
 ## Build and test
 
 ```bash
