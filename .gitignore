@@ -6,3 +6,9 @@ __pycache__/
 /data/
 /out/
 tools/
+# Android
+android/local.properties
+android/.gradle/
+android/**/build/
+android/.kotlin/
+*.iml

@@ -117,6 +117,17 @@ NEON is not tested (no ARM hardware). Details and the iteration history: docs/en
 
 45-52 % of the job time is RINEX parsing plus CSV writing. Cold-cache runs were not done; the first dynamic version was slow until a helper thread was added on rank 0 (MS-MPI has no asynchronous progress): see docs/en/specs/E3.md and ADR-0009.
 
+## Android app (A1, Kotlin)
+
+`android/` holds the instructor's requested Kotlin application: it records raw GNSS measurements and GPS navigation messages, logs them (CSV), converts them to RINEX 3.04 (observation + navigation files), decodes LNAV subframes 1-3 (and the Klobuchar terms) into ephemerides, computes satellite positions and a live single-point position. `android/core` is a pure Kotlin port of the C++ algorithms (no Android classes), tested on the PC; `android/app` is a thin Activity (ADR-0010).
+
+```bash
+cd android
+./gradlew :core:test :app:assembleDebug    # needs a JDK 17+ and the Android SDK (android/local.properties: sdk.dir=...)
+```
+
+Tests: Kotlin SPP equals the C++ solution on the BOR1 slice to 2e-5 m (reference CSV precision), RINEX written in Kotlin is solved by the C++ `gnss_spp` to the same positions, nav/obs round trips are lossless, raw-to-pseudorange and the LNAV decoder pass synthetic tests. **Not tested on a phone**; the LNAV bit layout and Galileo state handling are unverified on real data. See docs/en/specs/A1.md.
+
 ## Run the solver
 
 ```bash
