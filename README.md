@@ -3,8 +3,23 @@
 GPS single point positioning (SPP) from RINEX 3 pseudoranges, written in C++20 and validated against IGS
 reference coordinates and RTKLIB.
 
-Status: **F0 (skeleton), F1 (RINEX parser), F2 (orbit + clock) and F3 (solver) implemented and validated; F3 waits for the
-author's understanding gate. F4 (report) and F5 (ablation) done. Extensions E1–E5 are next.**
+## What it solves
+
+A GPS receiver doesn't measure its position. It measures how long signals took to arrive, with errors from the
+satellite clocks, the Earth's rotation, the ionosphere and the troposphere mixed in. This program takes a standard
+recording of those measurements (RINEX 3) and the broadcast satellite orbits, removes the errors with explicit models
+and computes the receiver position for every epoch.
+
+Established tools such as RTKLIB do this too. The point here is a small, readable implementation where each step is
+checked against an independent reference and [each correction can be switched off](#ablation-f5) to see how many metres
+it is worth.
+
+**What's in the repo:** the C++ solver (GPS and Galileo), a [3D satellite viewer](#3d-viewer-e4), a
+[SIMD orbit batch](#simd-orbit-batch-e5), an [MPI program for many station-days](#mpi-batch-e3) and an
+[Android app](#android-app-a1-kotlin) that has not been tested on a phone yet. The codes in the headings (F1, E2, A1)
+name the matching document in `docs/en/specs/`.
+
+To install it, go to [Quick start](#quick-start-windows) or [Build and test](#build-and-test).
 
 Validation so far (BOR1, 2026-10-15, 2880 epochs, GPS L1 C/A, Klobuchar + Saastamoinen, 10° mask):
 - broadcast orbit vs IGS rapid SP3 (3072 satellite-epochs): 3D RMS 1.83 m (max 4.23 m); satellite clock polynomial vs SP3: RMS 0.22 m;
@@ -62,11 +77,19 @@ Double-click `run.bat` in the repository root: it prepares the Python environmen
 
 ## Build and test
 
+You need Git, CMake 3.24 or newer, Ninja, and GCC (Windows: MSYS2 UCRT64). Python 3 is needed for the data download and
+the plots. The first configure downloads Eigen and Catch2. MPI is optional: without it, only the batch program is left
+out.
+
 ```bash
+git clone https://github.com/tarka1939/gnss-spp.git
+cd gnss-spp
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
+
+Two full-day tests are skipped until you download the data below.
 
 ## Data
 
@@ -130,7 +153,11 @@ Tests: Kotlin SPP equals the C++ solution on the BOR1 slice to 2e-5 m (reference
 
 ## Run the solver
 
+The last command compares the result with RTKLIB, so it also needs an RTKLIB solution of the same day in `out/`, which
+is not in the repo.
+
 ```bash
+mkdir -p out
 build/gnss_spp --obs data/BOR100POL_2026288/BOR100POL_R_20262880000_01D_30S_MO.rnx   --nav data/BOR100POL_2026288/BRDC00IGS_R_20262880000_01D_MN.rnx --out out/spp.csv
 python scripts/compare_solutions.py out/spp.csv out/rtklib_BOR100POL_2026288.pos oracle/reference_BOR1_2026288.json
 ```
